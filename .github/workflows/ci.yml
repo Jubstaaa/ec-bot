@@ -1,0 +1,86 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    IMAGE: ghcr.io/jubstaaa/ec-bot
+
+jobs:
+    gate:
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@859621ddce2e62e26ea282f0c8f0c680c37fe517 # v2.7.0
+        with:
+            gitleaks: true
+            node-version-file: .node-version
+
+    image:
+        needs: gate
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - id: meta
+              uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+              with:
+                  images: ${{ env.IMAGE }}
+                  tags: |
+                      type=raw,value=candidate
+                      type=sha,format=long,prefix=
+            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+            - name: Build candidate
+              uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+              with:
+                  context: .
+                  labels: ${{ steps.meta.outputs.labels }}
+                  load: true
+                  push: false
+                  tags: ${{ steps.meta.outputs.tags }}
+            - name: Smoke test
+              run: |
+                  if docker run --rm "$IMAGE:candidate" --date=2026-12-01 >out.txt 2>&1; then
+                      echo "::error::the image ran without credentials"
+                      exit 1
+                  fi
+                  grep -q 'EC_EMAIL / EC_PASSWORD missing' out.txt
+            - name: Trivy (image)
+              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+              with:
+                  exit-code: '1'
+                  ignore-unfixed: true
+                  image-ref: ${{ env.IMAGE }}:candidate
+                  scanners: vuln
+                  severity: HIGH,CRITICAL
+            - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              if: github.ref == 'refs/heads/main'
+              with:
+                  password: ${{ secrets.GITHUB_TOKEN }}
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+            - name: Push the SHA tag
+              if: github.ref == 'refs/heads/main'
+              run: docker push "$IMAGE:$GITHUB_SHA"
+
+    check:
+        needs: [gate, image]
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - env:
+                  GATE_RESULT: ${{ needs.gate.result }}
+                  IMAGE_RESULT: ${{ needs.image.result }}
+              run: test "$GATE_RESULT" = success && test "$IMAGE_RESULT" = success

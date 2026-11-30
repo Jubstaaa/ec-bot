@@ -1,0 +1,9 @@
+{
+    "extends": "@jubstaa/config/tsconfig/node",
+    "compilerOptions": {
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        "types": ["node"]
+    },
+    "include": [".dependency-cruiser.ts", "*.ts", "src/**/*.ts", "test/**/*.ts"]
+}
