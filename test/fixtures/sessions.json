@@ -1,0 +1,12 @@
+{
+    "data": [
+        {
+            "session_datetime_compact": "2026-11-30 21:00",
+            "status": "Scheduled"
+        },
+        {
+            "session_datetime_compact": "2026-11-28 21:00",
+            "status": "Completed"
+        }
+    ]
+}

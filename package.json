@@ -1,0 +1,41 @@
+{
+    "name": "ec-bot",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Books an EnglishCentral Open Talk lesson on the newly opened day.",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Jubstaaa/ec-bot.git"
+    },
+    "license": "MIT",
+    "type": "module",
+    "scripts": {
+        "audit": "bun audit --audit-level=high",
+        "build": "node --check src/main.ts",
+        "depcruise": "depcruise --config .dependency-cruiser.ts src",
+        "dry-run": "node src/main.ts --dry-run",
+        "format": "prettier . --write",
+        "format:check": "prettier . --check",
+        "jscpd": "jscpd",
+        "knip": "knip",
+        "lint": "eslint . --max-warnings 0",
+        "start": "node src/main.ts",
+        "test": "node --test 'test/**/*.test.ts'",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@jubstaa/config": "^3.13.0",
+        "@types/node": "^26.6.6",
+        "@typescript/native": "npm:typescript@^7.0.2",
+        "dependency-cruiser": "^18.8.0",
+        "eslint": "^10.15.0",
+        "jscpd": "^5.4.3",
+        "knip": "^6.46.1",
+        "prettier": "^3.10.1",
+        "typescript": "npm:@typescript/typescript6@^6.0.2"
+    },
+    "packageManager": "bun@1.4.4",
+    "engines": {
+        "node": ">=26"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "tutors": [
+        {
+            "display_name": "Stranger",
+            "is_favorited": false,
+            "tutor_account_id": 1
+        },
+        {
+            "display_name": "Pau",
+            "is_favorited": true,
+            "tutor_account_id": 10669606
+        }
+    ]
+}
