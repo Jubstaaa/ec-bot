@@ -17,7 +17,7 @@ env:
 
 jobs:
     gate:
-        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@6e1ce4a220bb28b25151ac256bebb71d5494b804 # v3.0.4
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
         with:
             gitleaks: true
             node-version-file: .node-version
@@ -56,14 +56,9 @@ jobs:
                       exit 1
                   fi
                   grep -q 'EC_EMAIL / EC_PASSWORD missing' out.txt
-            - name: Trivy (image)
-              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+            - uses: Jubstaaa/deploy-actions/image-scan@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
               with:
-                  exit-code: '1'
-                  ignore-unfixed: true
-                  image-ref: ${{ env.IMAGE }}:candidate
-                  scanners: vuln
-                  severity: HIGH,CRITICAL
+                  image: ${{ env.IMAGE }}:candidate
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               if: github.ref == 'refs/heads/main'
               with:
@@ -98,13 +93,13 @@ jobs:
             contents: read
             packages: read
         steps:
-            - uses: Jubstaaa/deploy-actions/ssh@6e1ce4a220bb28b25151ac256bebb71d5494b804 # v3.0.4
+            - uses: Jubstaaa/deploy-actions/ssh@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
               with:
                   host: ${{ secrets.DO_HOST }}
                   user: ${{ secrets.DO_USER }}
                   key: ${{ secrets.DO_SSH_KEY }}
                   known-hosts: ${{ secrets.DO_KNOWN_HOSTS }}
-            - uses: Jubstaaa/deploy-actions/compose@6e1ce4a220bb28b25151ac256bebb71d5494b804 # v3.0.4
+            - uses: Jubstaaa/deploy-actions/compose@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
               with:
                   image: ${{ env.IMAGE }}
                   tag: ${{ github.sha }}
