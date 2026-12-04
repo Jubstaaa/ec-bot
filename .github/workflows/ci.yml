@@ -17,7 +17,7 @@ env:
 
 jobs:
     gate:
-        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@c5c21d0707f8a93dcf1d201e886313addef86301 # v3.0.1
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
         with:
             gitleaks: true
             node-version-file: .node-version
@@ -84,3 +84,30 @@ jobs:
                   GATE_RESULT: ${{ needs.gate.result }}
                   IMAGE_RESULT: ${{ needs.image.result }}
               run: test "$GATE_RESULT" = success && test "$IMAGE_RESULT" = success
+
+    deploy:
+        needs: check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment: production
+        concurrency:
+            group: production-deploy
+            cancel-in-progress: false
+        permissions:
+            contents: read
+            packages: read
+        steps:
+            - uses: Jubstaaa/deploy-actions/ssh@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
+              with:
+                  host: ${{ secrets.DO_HOST }}
+                  user: ${{ secrets.DO_USER }}
+                  key: ${{ secrets.DO_SSH_KEY }}
+                  known-hosts: ${{ secrets.DO_KNOWN_HOSTS }}
+            - uses: Jubstaaa/deploy-actions/compose@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
+              with:
+                  image: ${{ env.IMAGE }}
+                  tag: ${{ github.sha }}
+                  registry-user: ${{ github.actor }}
+                  registry-token: ${{ secrets.GITHUB_TOKEN }}
+                  promote-latest: 'false'
