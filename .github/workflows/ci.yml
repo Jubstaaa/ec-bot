@@ -17,7 +17,7 @@ env:
 
 jobs:
     gate:
-        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@680499465e52a0c687f3dd3e6393ef019516208c # v3.0.2
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
         with:
             gitleaks: true
             node-version-file: .node-version
@@ -98,13 +98,13 @@ jobs:
             contents: read
             packages: read
         steps:
-            - uses: Jubstaaa/deploy-actions/ssh@680499465e52a0c687f3dd3e6393ef019516208c # v3.0.2
+            - uses: Jubstaaa/deploy-actions/ssh@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
               with:
                   host: ${{ secrets.DO_HOST }}
                   user: ${{ secrets.DO_USER }}
                   key: ${{ secrets.DO_SSH_KEY }}
                   known-hosts: ${{ secrets.DO_KNOWN_HOSTS }}
-            - uses: Jubstaaa/deploy-actions/compose@680499465e52a0c687f3dd3e6393ef019516208c # v3.0.2
+            - uses: Jubstaaa/deploy-actions/compose@cc398ee8e797c8fa6b0f31bd202e7b1ea201cae6 # v3.0.3
               with:
                   image: ${{ env.IMAGE }}
                   tag: ${{ github.sha }}
