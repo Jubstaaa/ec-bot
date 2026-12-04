@@ -58,51 +58,13 @@ bun run jscpd
 
 ## Deployment
 
-Every merge to `main` builds `ghcr.io/jubstaaa/ec-bot:<full commit sha>` through GitHub Actions after the quality gate, a smoke test and a Trivy scan. Images are pinned by the full sha; there is no `latest`.
+Every merge to `main` builds `ghcr.io/jubstaaa/ec-bot:<full commit sha>` through GitHub Actions after the quality gate, a smoke test and a Trivy scan, pushes it, and releases it on the droplet. Images are pinned by the full sha; there is no `latest`.
 
-The droplet runs the pinned image from the shared Cronicle as the job "EnglishCentral lesson booking" (daily 13:00 Europe/Istanbul). The job lives in [webgooh-stacks](https://github.com/Jubstaaa/webgooh-stacks) (`jobs/events/englishcentral-lesson-booking.json` and `jobs/scripts/ec-bot.sh`).
+The release goes through the droplet's forced command `deploy-app ec-bot` (from [webgooh-stacks](https://github.com/Jubstaaa/webgooh-stacks)): the deploy key can do nothing else. ec-bot is a scheduled job, not a service, so a release only pulls the private image with the workflow's short-lived `GITHUB_TOKEN` and records its tag in `/opt/ec-bot/release.env`; nothing on the droplet logs in to the registry afterwards.
 
-### Cutover from the script directory to the image
+The shared Cronicle runs that tag as the job "EnglishCentral lesson booking" (daily 13:00 Europe/Istanbul). The job lives in webgooh-stacks (`jobs/events/englishcentral-lesson-booking.json` and `jobs/scripts/ec-bot.sh`). `EC_EMAIL` and `EC_PASSWORD` are in `/opt/ec-bot/.env` on the droplet (root, mode 600, no quotes: `docker run --env-file` takes values literally).
 
-Nothing below touches the old directory `/opt/cronicle/data/scripts/ec-bot`, so it keeps working until the Cronicle job is switched.
-
-One-time, on the droplet as root:
-
-1. Let Docker pull the private image: create a classic personal access token with only `read:packages` and run `docker login ghcr.io -u Jubstaaa` (the token is stored in `/root/.docker/config.json`). Alternatively make the package public in its GitHub settings; the image holds code only, no credentials.
-2. Copy the credentials next to the image's name, readable by root only:
-
-    ```sh
-    install -d -m 700 /opt/ec-bot
-    install -m 600 /opt/cronicle/data/scripts/ec-bot/.env /opt/ec-bot/.env
-    ```
-
-    `docker run --env-file` takes values literally, so `EC_EMAIL=...` and `EC_PASSWORD=...` must have no surrounding quotes. Remove them if the old file has any.
-
-For each release, with `SHA` set to the full commit sha of the `main` commit whose workflow run succeeded:
-
-1. Pull it: `docker pull ghcr.io/jubstaaa/ec-bot:$SHA`
-2. Dry run (logs in to the real site, books nothing): `docker run --rm --init --env-file /opt/ec-bot/.env ghcr.io/jubstaaa/ec-bot:$SHA --dry-run`
-3. Real run (safe to repeat: days that already have a lesson are skipped): `docker run --rm --init --env-file /opt/ec-bot/.env ghcr.io/jubstaaa/ec-bot:$SHA`
-
-To make Cronicle use the image, change the event the way the "droplet backup" event runs on the host over ssh, in a pull request to webgooh-stacks (not applied by hand):
-
-- `jobs/events/englishcentral-lesson-booking.json`: set `plugin` to `sshplug` and `params` to `{ "script_file": "scripts/ec-bot.sh", "ssh_cmd": "bash -", "ssh_host": "sftp://root@host.docker.internal:22?privateKey=/opt/cronicle/data/.ssh/host_key" }`, as in `droplet-backup.json`; the `annotate` and `json` params belong to shellplug, so drop them. Keep title, timing, retries and timeout.
-- `jobs/scripts/ec-bot.sh`:
-
-    ```bash
-    #!/bin/bash
-    echo "trap: kill $$"
-    exec docker run --rm --init --env-file /opt/ec-bot/.env ghcr.io/jubstaaa/ec-bot:<full sha>
-    ```
-
-After the sync, run the job once from the Cronicle UI and check the log: each line carries its own timestamp, so annotation is not needed.
-
-Moving to a newer release means changing the sha in `jobs/scripts/ec-bot.sh` through a webgooh-stacks pull request, after the dry run above.
-
-### Rollback
-
-- To an older image: put its sha back in `jobs/scripts/ec-bot.sh` (every merged commit keeps its image).
-- To the old script: revert the webgooh-stacks pull request that switched the event, so the job runs `/opt/cronicle/data/scripts/ec-bot/ec-bot.mjs` again. Keep that directory for about a week after the cutover before deleting it; `/opt/ec-bot` can stay or be removed.
+GitHub configuration: the `production` environment (deployments from `main` only) holds `DO_HOST`, `DO_USER`, `DO_SSH_KEY` and `DO_KNOWN_HOSTS`.
 
 ## License
 
