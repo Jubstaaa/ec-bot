@@ -17,7 +17,7 @@ env:
 
 jobs:
     gate:
-        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@d635ffd5b122794733a51119d9b2a4cd92805b3c # v3.1.1
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@c1e9773e588c3ab0488d8118cfce3474cd0d54d2 # v4.0.0
         with:
             gitleaks: true
             node-version-file: .node-version
@@ -56,7 +56,7 @@ jobs:
                       exit 1
                   fi
                   grep -q 'EC_EMAIL / EC_PASSWORD missing' out.txt
-            - uses: Jubstaaa/deploy-actions/image-scan@d635ffd5b122794733a51119d9b2a4cd92805b3c # v3.1.1
+            - uses: Jubstaaa/deploy-actions/image-scan@c1e9773e588c3ab0488d8118cfce3474cd0d54d2 # v4.0.0
               with:
                   image: ${{ env.IMAGE }}:candidate
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -70,15 +70,14 @@ jobs:
               run: docker push "$IMAGE:$GITHUB_SHA"
 
     check:
+        if: always()
         needs: [gate, image]
-        if: ${{ !cancelled() }}
         runs-on: ubuntu-latest
         timeout-minutes: 2
         steps:
-            - env:
-                  GATE_RESULT: ${{ needs.gate.result }}
-                  IMAGE_RESULT: ${{ needs.image.result }}
-              run: test "$GATE_RESULT" = success && test "$IMAGE_RESULT" = success
+            - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+              with:
+                  jobs: ${{ toJSON(needs) }}
 
     deploy:
         needs: check
@@ -93,13 +92,13 @@ jobs:
             contents: read
             packages: read
         steps:
-            - uses: Jubstaaa/deploy-actions/ssh@d635ffd5b122794733a51119d9b2a4cd92805b3c # v3.1.1
+            - uses: Jubstaaa/deploy-actions/ssh@c1e9773e588c3ab0488d8118cfce3474cd0d54d2 # v4.0.0
               with:
                   host: ${{ secrets.DO_HOST }}
                   user: ${{ secrets.DO_USER }}
                   key: ${{ secrets.DO_SSH_KEY }}
                   known-hosts: ${{ secrets.DO_KNOWN_HOSTS }}
-            - uses: Jubstaaa/deploy-actions/compose@d635ffd5b122794733a51119d9b2a4cd92805b3c # v3.1.1
+            - uses: Jubstaaa/deploy-actions/compose@c1e9773e588c3ab0488d8118cfce3474cd0d54d2 # v4.0.0
               with:
                   image: ${{ env.IMAGE }}
                   tag: ${{ github.sha }}
