@@ -1,8 +1,10 @@
+import makeFetchCookie from 'fetch-cookie'
+import { CookieJar } from 'tough-cookie'
+
 import type { Site } from './booking.ts'
 import type { Credentials } from './config.ts'
 import type { BookResult, SessionRow, Suggestion } from './types.ts'
 
-import { type CookieJar, createJar } from './cookies.ts'
 import { loginToken, metaCsrfToken } from './html.ts'
 import {
     sessionsOf,
@@ -18,7 +20,7 @@ const SESSIONS_TAKE = '30'
 
 interface Session {
     csrf: string
-    jar: CookieJar
+    fetch: typeof fetch
 }
 
 export async function connect(credentials: Credentials): Promise<Site> {
@@ -75,45 +77,40 @@ async function api<T>(
     path: string,
     payload?: object
 ): Promise<T> {
-    const response = await fetch(BASE_URL + path, {
+    const response = await session.fetch(BASE_URL + path, {
         headers: {
             'accept': 'application/json',
-            'cookie': session.jar.header(),
             'x-csrf-token': session.csrf,
             ...(payload ? { 'content-type': 'application/json' } : {}),
         },
         method: payload ? 'POST' : 'GET',
         ...(payload ? { body: JSON.stringify(payload) } : {}),
     })
-    session.jar.absorb(response.headers.getSetCookie())
     const data = (await response.json().catch(() => null)) as null | T
     if (!data) throw new Error(`${path} → HTTP ${response.status}`)
     return data
 }
 
 async function login(credentials: Credentials): Promise<Session> {
-    const jar = createJar()
+    const fetchWithCookies = makeFetchCookie(fetch, new CookieJar())
 
-    const loginPage = await fetch(`${BASE_URL}/login`, { redirect: 'manual' })
-    jar.absorb(loginPage.headers.getSetCookie())
+    const loginPage = await fetchWithCookies(`${BASE_URL}/login`, {
+        redirect: 'manual',
+    })
     const token = loginToken(await loginPage.text())
     if (!token) throw new Error('CSRF _token not found on /login')
 
-    const response = await fetch(`${BASE_URL}/login`, {
+    const response = await fetchWithCookies(`${BASE_URL}/login`, {
         body: new URLSearchParams({
             _token: token,
             email: credentials.email,
             password: credentials.password,
             remember: 'on',
         }),
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'cookie': jar.header(),
-        },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         method: 'POST',
         redirect: 'manual',
     })
-    jar.absorb(response.headers.getSetCookie())
 
     const location = response.headers.get('location') ?? ''
     if (location.includes('/login')) {
@@ -123,12 +120,9 @@ async function login(credentials: Credentials): Promise<Session> {
         throw new Error(`Unexpected login status ${response.status}`)
     }
 
-    const schedule = await fetch(`${BASE_URL}/schedule`, {
-        headers: { cookie: jar.header() },
-    })
-    jar.absorb(schedule.headers.getSetCookie())
+    const schedule = await fetchWithCookies(`${BASE_URL}/schedule`)
     const csrf = metaCsrfToken(await schedule.text())
     if (!csrf) throw new Error('csrf-token meta not found on /schedule')
 
-    return { csrf, jar }
+    return { csrf, fetch: fetchWithCookies }
 }

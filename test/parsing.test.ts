@@ -5,7 +5,6 @@ import { test } from 'node:test'
 import type { SessionRow } from '../src/types.ts'
 
 import { credentialsFrom } from '../src/config.ts'
-import { createJar } from '../src/cookies.ts'
 import { loginToken, metaCsrfToken } from '../src/html.ts'
 import { isAlreadyBooked, scheduledDates } from '../src/outcome.ts'
 import {
@@ -28,15 +27,6 @@ test('loginToken reads the hidden _token of the login form', () => {
 test('metaCsrfToken reads the csrf-token meta of the schedule page', () => {
     assert.equal(metaCsrfToken(fixture('schedule.html')), 'meta-token-2')
     assert.equal(metaCsrfToken('<html></html>'), undefined)
-})
-
-test('the cookie jar keeps the latest value per name and sends them back', () => {
-    const jar = createJar()
-    jar.absorb(['a=1; Path=/; HttpOnly', 'b=x=y; Secure'])
-    jar.absorb(['a=2; Path=/'])
-    assert.equal(jar.header(), 'a=2; b=x=y')
-    assert.equal(jar.get('b'), 'x=y')
-    assert.equal(jar.get('c'), undefined)
 })
 
 test('scheduledDates keeps the day of Scheduled sessions only', () => {

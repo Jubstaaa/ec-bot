@@ -23,6 +23,11 @@
         "test": "node --test 'test/**/*.test.ts'",
         "typecheck": "tsc --noEmit"
     },
+    "dependencies": {
+        "fetch-cookie": "^3.2.0",
+        "node-html-parser": "^9.0.12",
+        "tough-cookie": "^6.1.0"
+    },
     "devDependencies": {
         "@jubstaa/config": "^3.13.0",
         "@types/node": "^26.6.6",
